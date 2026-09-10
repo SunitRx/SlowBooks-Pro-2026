@@ -7,6 +7,10 @@ on what the software does, not on what sprint shipped what.
 
 ## [Unreleased]
 
+**Bank of America detail CSV import.** Checking and savings detail exports
+with the bank's statement-summary preamble now import into the review queue.
+The statement's beginning-balance metadata is skipped because opening balances
+are posted separately through the linked ledger account.
 ### v2.10.3 — You can see when there is a new version
 
 **The update notice was in the last place anyone would look.** It sat at the
