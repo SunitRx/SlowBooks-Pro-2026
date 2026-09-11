@@ -15,14 +15,36 @@ format" and the header names, and nothing reaches the books. An importer that
 is present and wrong is silent, and the numbers land in someone's accounts.
 That asymmetry is the whole argument.
 
-## The four unknowns
+## The four unknowns — three now answered
 
-| # | Unknown | If we guessed wrong |
+@Lazyjimpressions opened **two real Bank of America detail exports** (one checking, one savings) and reported what
+they contain. That is what moved this from "guessed" to "checked", and it corrected one of our guesses outright.
+
+| # | Unknown | Answer from two real exports |
 |---|---|---|
-| 1 | Whether a debit arrives as `(250.00)` or `-250.00` | **Covered.** Both forms are parsed, so this one is safe either way. |
-| 2 | Whether the beginning-balance row carries an amount or leaves the column blank | The statement's opening figure imports as a deposit and overstates the account by that amount. Mitigated: the row is now dropped by description as well as by a blank amount. |
-| 3 | How long the statement-summary preamble is, and whether it is always present | The header is found in the wrong place, or not at all, and the import truncates. Mitigated: the scan is bounded to 25 lines and works with the preamble and without it. |
-| 4 | Whether some variants carry a check-number column | Check numbers are dropped silently. Not handled either way. |
+| 1 | `(250.00)` or `-250.00`? | **Minus sign.** Both of our fixtures had guessed parentheses. This one fact would have inverted every debit, silently. Both forms are parsed, so the code was safe either way — but neither of us knew that until someone looked. |
+| 2 | Does the balance row carry an amount? | **Blank `Amount`.** Confirmed. The description-based drop makes it safe regardless. |
+| 3 | How long is the preamble? | **Exactly six rows** — five populated summary rows plus one blank. Comfortably inside the 25-line scan bound, and the blank row is skipped cleanly. |
+| 4 | Is there a check-number column? | **Not in either export**, and he was careful to say two files cannot rule out other variants. Still open. |
+
+Also confirmed from the real files: `MM/DD/YYYY` dates, the exact transaction header
+`Date,Description,Amount,Running Bal.`, four fields per transaction row, and **CRLF** line endings.
+
+### Verified against the parser here
+
+Four shapes, including two nobody had asked about:
+
+| Shape | Result |
+|---|---|
+| The reported layout, CRLF, six-row preamble | detected; 2 transactions, `+125.00` and `-250.00` |
+| Same content, LF only | identical |
+| A description containing a comma — `"ACME SUPPLY CO, LLC PAYMENT"` | parsed whole, row intact |
+| A variant carrying an extra `Check Number` column | still detected, amounts correct |
+
+The comma case matters because real merchant names are full of them and no fixture either of us wrote had one.
+The extra-column case is unknown #4: an unexpected column breaks neither detection nor the amounts — **the check
+number is simply not read**. That is a missing field rather than a wrong number, which is a bounded gap worth
+carrying and noting rather than guessing a column name for.
 
 ## What is on the branch
 
@@ -41,12 +63,22 @@ That asymmetry is the whole argument.
 
 ## How to un-park it
 
-1. Get a real detail export — the amounts and descriptions can be scrubbed.
-   The header rows, the preamble, and the shape of one debit and one credit
-   are what matter. Asked for on PR #130.
-2. Check the four rows above against it.
-3. Add it under `tests/fixtures/` and point the tests at it.
-4. Rebase this branch on `main`, run the suite, and take it through the
+1. **Outstanding:** @Lazyjimpressions' scrubbed fixture as a commit on this
+   branch — the layout with CRLF preserved, one description containing a
+   comma, and an amount over 1,000 so the thousands separator is covered by
+   something from a real file. Offered on PR #130 and accepted.
+2. Point the tests at it instead of the hand-written constant.
+3. Rebase this branch on `main`, run the suite, and take it through the
    normal three-platform gate.
 
-Until step 1 happens, this branch does not move.
+Unknown #4 (a check-number variant) stays open and is closed by a user
+report, not in advance. Its failure mode is a dropped field, not a wrong
+number.
+
+## This is now a general policy, not a one-off
+
+Discussion #133 asks users for redacted exports from any bank, on the same
+terms: keep the headers, the preamble, one debit, one credit, an amount over
+1,000 and a description with a comma; replace every real value. This branch
+is the worked example of why that ask exists — and of what it buys, since
+the "parentheses" guess was wrong and only a real file could have said so.
