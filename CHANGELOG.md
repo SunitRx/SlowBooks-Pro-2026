@@ -11,6 +11,14 @@ on what the software does, not on what sprint shipped what.
 with the bank's statement-summary preamble now import into the review queue.
 The statement's beginning-balance metadata is skipped because opening balances
 are posted separately through the linked ledger account.
+
+> **Held on `parked/bofa-detail-csv`, not on `main`, and not in any release.**
+> The layout has never been checked against a file Bank of America actually
+> produced — the test fixture is synthetic, which @Lazyjimpressions said
+> plainly in PR #130. An importer that is absent fails loudly and costs
+> nothing; one that is present and wrong puts numbers in somebody's books.
+> This branch merges when a real export confirms the four unknowns listed in
+> `docs/parked-bofa-csv.md`.
 ### v2.10.3 — You can see when there is a new version
 
 **The update notice was in the last place anyone would look.** It sat at the
